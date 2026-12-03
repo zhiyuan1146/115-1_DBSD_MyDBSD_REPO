@@ -10,28 +10,32 @@ if (isset($_POST["Password"]))
    $password = $_POST["Password"];
 
 if ($username != "" && $password != "") {
-   // 【請修改這裡】把 "myschool" 改成你在 phpMyAdmin 左側看到的實際資料庫名稱
-   $db_name = "myschool"; 
-
-   $link = mysqli_connect("localhost", "root", "", $db_name);
-
-   // 檢查連線是否成功並印出
-   if (!$link) {
-      die("資料庫連線失敗：" . mysqli_connect_error());
-   }
+   // 【請確認這裡】改成你在 phpMyAdmin 裡的實際資料庫名稱
+   $link = mysqli_connect("localhost", "root", "", "myschool");
+   mysqli_query($link, 'SET NAMES utf8'); // 避免中文亂碼
 
    $sql = "SELECT * FROM students WHERE password='" . $password . "' AND username='" . $username . "'";
-   
-   // 執行 SQL 查詢
    $result = mysqli_query($link, $sql);
-   
-   // 檢查是否有查到該位學生資料，並在畫面上印出來
-   if (mysqli_num_rows($result) > 0) {
-      echo "<h3 style='color:green; text-align:center;'>登入成功！歡迎 " . $username . "</h3>";
-   } else {
-      echo "<h3 style='color:red; text-align:center;'>登入失敗：帳號或密碼錯誤！</h3>";
-   }
+   $total_records = mysqli_num_rows($result);
 
+   // 判斷是否有查詢到使用者資料
+   if ($total_records > 0) {
+      $row = mysqli_fetch_assoc($result);
+      
+      // 將資料庫抓到的欄位存入 Session
+      // (註：若你的資料表欄位名稱不是 sno 或 name，請依實際欄位名稱修改)
+      $_SESSION["login_session"] = true;
+      $_SESSION["username"] = $row["username"]; 
+      $_SESSION["name"] = $row["name"]; 
+
+      mysqli_close($link);
+      // 登入成功，跳轉到歡迎畫面 (index.php)
+      header("Location: index.php");
+      exit();
+   } else {
+      echo "<center><font color='red'>使用者名稱或密碼錯誤!</font></center>";
+      $_SESSION["login_session"] = false;
+   }
    mysqli_close($link);
 }
 ?>
@@ -46,20 +50,12 @@ if ($username != "" && $password != "") {
 <form action="login.php" method="post">
     <table align="center" bgcolor="#FFCC99">
         <tr>
-            <td>
-                <font size="2">使用者名稱:</font>
-            </td>
-            <td>
-                <input type="text" name="Username" size="15" maxlength="10" />
-            </td>
+            <td><font size="2">使用者名稱:</font></td>
+            <td><input type="text" name="Username" size="15" maxlength="10" /></td>
         </tr>
         <tr>
-            <td>
-                <font size="2">使用者密碼:</font>
-            </td>
-            <td>
-                <input type="password" name="Password" size="15" maxlength="10" />
-            </td>
+            <td><font size="2">使用者密碼:</font></td>
+            <td><input type="password" name="Password" size="15" maxlength="10" /></td>
         </tr>
         <tr>
             <td colspan="2" align="center">
